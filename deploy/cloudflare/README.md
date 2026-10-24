@@ -87,6 +87,36 @@ database). Its progress shows as `activityCursorBlock` advancing in that databas
 database (e.g. the old PC deployment and this one must use different databases - they do:
 `dogtag-vet` vs `dogtag-verify`).
 
+## vet.dogtagapp.com (the clinic portal)
+
+A second Worker, `dogtag-vet`, runs the same code in clinic mode for one pilot clinic. Its settings
+are in **`wrangler.vet.jsonc`**; every wrangler command for it takes `-c wrangler.vet.jsonc` (without
+it, wrangler targets `dogtag-verify`). Its database is **`dogtag-vet`** on the same Atlas cluster.
+
+Cutover from the PC (in this order, so only one jobs worker ever follows `dogtag-vet`):
+
+1. Atlas: give the app user `readWrite` on **`dogtag-vet`** (Network Access already allows
+   `0.0.0.0/0`).
+2. Google sign-in: add `https://vet.dogtagapp.com/api/auth/callback/google` as a redirect URI on the
+   OAuth client (or make a new client for the clinic).
+3. Secrets, for this Worker:
+   ```
+   npx wrangler secret put MONGODB_URI -c wrangler.vet.jsonc         # .../dogtag-vet?...
+   npx wrangler secret put AUTH_SECRET -c wrangler.vet.jsonc         # a NEW random value
+   npx wrangler secret put AUTH_GOOGLE_ID -c wrangler.vet.jsonc
+   npx wrangler secret put AUTH_GOOGLE_SECRET -c wrangler.vet.jsonc
+   npx wrangler secret put EMAIL_SERVER -c wrangler.vet.jsonc        # Workspace app password
+   ```
+4. Stop the PC app and its worker (`stop-demo.ps1`) and the `dogtag-vet` tunnel, then remove the
+   tunnel's DNS record for vet.dogtagapp.com in the Cloudflare dashboard (the custom domain can't be
+   attached while a CNAME to the tunnel exists).
+5. Deploy from a clean worktree: `npm ci`, then `npx wrangler deploy -c wrangler.vet.jsonc`.
+6. Check: `curl https://vet.dogtagapp.com/api/healthz`, and `npx wrangler tail -c wrangler.vet.jsonc`.
+
+Code deploys and secret changes work as above: bump `CONFIG_REVISION` in `wrangler.vet.jsonc` (it
+counts separately from Verify's). Shipping new code means deploying BOTH Workers, each with its
+own bump.
+
 ## Costs (rough)
 
 Workers Paid $5/month plus two always-on `basic` containers (1 GiB each): about $15-20/month.

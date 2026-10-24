@@ -1,7 +1,9 @@
 import {Container, getContainer} from "@cloudflare/containers";
 
 /**
- * DogTag's manual verification deployment (https://verify.dogtagapp.com) on Cloudflare.
+ * DogTag's deployments on Cloudflare: the manual verification desk (https://verify.dogtagapp.com,
+ * wrangler.jsonc) and the vet clinic portal (https://vet.dogtagapp.com, wrangler.vet.jsonc). Same
+ * code and images; each Worker has its own settings, secrets, containers and database.
  *
  * Two always-on containers, each exactly one instance:
  *   WebContainer  - the Next.js app (../../Dockerfile), port 3000, receives all traffic.
@@ -50,6 +52,8 @@ const APP_ENV_KEYS = [
   "ADMIN_PORTAL_URL",
   "OPERATOR_LOW_PLASMA",
   "TOKEN_RUSD_ROAX_ADDRESS",
+  "INVOICE_NUMBER_PREFIX",
+  "CONFIRMATIONS_ROAX",
   "DOGTAG_APP_MODE",
   "DOGTAG_APP_URL_SCHEME",
   "DOGTAG_APP_STORE_URL",
