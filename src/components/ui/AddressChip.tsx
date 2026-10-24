@@ -1,5 +1,5 @@
 import {MonoValue} from "@/components/ui/MonoValue";
-import {explorerUrl, type ExplorerChainKey} from "@/lib/explorer";
+import type {ExplorerChainKey} from "@/lib/explorer";
 
 export interface AddressChipProps {
   address: string;
@@ -9,6 +9,5 @@ export interface AddressChipProps {
 
 /** `0x1234...ABCD` mono, copy on click, optional explorer link and label - design-system.md. */
 export function AddressChip({address, chain, label}: AddressChipProps) {
-  const href = chain ? explorerUrl(chain, "address", address) : undefined;
-  return <MonoValue value={address} label={label} href={href || undefined} />;
+  return <MonoValue value={address} label={label} explorer={chain ? {chain, kind: "address"} : undefined} />;
 }

@@ -4,7 +4,9 @@ import {Inter, JetBrains_Mono, Nunito} from "next/font/google";
 import {Providers} from "@/components/Providers";
 import {PublicConfigInitScript} from "@/components/PublicConfigInitScript";
 import {BrandProvider} from "@/components/BrandProvider";
+import {PublicConfigProvider} from "@/components/PublicConfigProvider";
 import {serverBrand} from "@/lib/brand.server";
+import {runtimePublicConfig} from "@/lib/publicConfig.server";
 import "@/app/globals.css";
 
 const inter = Inter({subsets: ["latin"], variable: "--font-inter", display: "swap"});
@@ -38,7 +40,9 @@ export default function RootLayout({children}: {children: ReactNode}) {
       </head>
       <body className={`${inter.variable} ${nunito.variable} ${jetbrainsMono.variable} font-sans`} suppressHydrationWarning>
         <BrandProvider mode={serverBrand().mode}>
-          <Providers>{children}</Providers>
+          <PublicConfigProvider config={runtimePublicConfig()}>
+            <Providers>{children}</Providers>
+          </PublicConfigProvider>
         </BrandProvider>
       </body>
     </html>

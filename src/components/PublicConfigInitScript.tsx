@@ -1,12 +1,13 @@
 import "server-only";
 import Script from "next/script";
-import {getServerEnv} from "@/lib/env";
+import {runtimePublicConfig} from "@/lib/publicConfig.server";
 
 /**
  * Hands the browser bundle the ROAX RPC/chain id/explorer and the five protocol contract
  * addresses this server process is ACTUALLY running with, before any client module (`chains.ts`'s
- * `roax` chain object, `wagmi.ts`'s `wagmiConfig`, SetupWizard's onboarding checks, every
- * `AddressChip`'s explorer link) gets a chance to evaluate.
+ * `roax` chain object, `wagmi.ts`'s `wagmiConfig`, SetupWizard's onboarding checks) gets a chance to evaluate. Rendered output (every
+ * `AddressChip`'s explorer link) reads the same values from the root layout's
+ * `PublicConfigProvider` instead, so the server and client renders agree.
  *
  * Why this exists: `src/lib/env.public.ts`'s `NEXT_PUBLIC_`-prefixed env reads get inlined into
  * the JS bundle at `next build` time. A container image is built once and deployed to many
@@ -26,21 +27,9 @@ import {getServerEnv} from "@/lib/env";
  * `ChainConfigInitScript` (`src/components/chain/chain-config-init-script.tsx`).
  */
 export function PublicConfigInitScript() {
-  const env = getServerEnv();
-  const config = {
-    roaxRpcUrl: env.ROAX_RPC_URL,
-    roaxChainId: env.ROAX_CHAIN_ID,
-    roaxExplorerUrl: env.ROAX_EXPLORER_URL,
-    vetIssuerFactoryAddress: env.VET_ISSUER_FACTORY_ADDRESS ?? "",
-    entityRegistryAddress: env.ENTITY_REGISTRY_ADDRESS ?? "",
-    dogTagSbtAddress: env.DOGTAG_SBT_ADDRESS ?? "",
-    verificationRegistryAddress: env.VERIFICATION_REGISTRY_ADDRESS ?? "",
-    delegationRegistryAddress: env.DELEGATION_REGISTRY_ADDRESS ?? "",
-    // WP4.19 - see env.public.ts's own doc comment on operatorLowPlasma/adminPortalUrl for why
-    // these two are runtime, not build-time-inlined, values.
-    operatorLowPlasma: env.OPERATOR_LOW_PLASMA,
-    adminPortalUrl: env.ADMIN_PORTAL_URL ?? "",
-  };
+  // The same object the root layout seeds PublicConfigProvider with, so module-scope readers and
+  // rendered output never disagree.
+  const config = runtimePublicConfig();
 
   return (
     // beforeInteractive from the App Router root layout's <head> (there is no pages/_document.js),

@@ -54,9 +54,17 @@ const demoColumns: DataTableColumn<DemoRow>[] = [
   {key: "amount", header: "Amount", align: "right", mono: true, render: (r) => r.amount},
 ];
 
+// Fixed sample time and zone, so the server render and the client's hydrating render format the
+// Timeline identically (a render-time clock read, or the viewer's own zone, would not).
+const DEMO_TIMESTAMP = 1_767_268_800; // 2026-01-01T12:00:00Z
+const DEMO_TIME_ZONE = "America/New_York";
+
 export function GalleryContent() {
   const snackbar = useSnackbar();
   const [selectValue, setSelectValue] = useState("owner");
+  // Captured once: recomputing on every render would restart the countdown on each state change.
+  // QrSurface only reads it after mount, so a server/client difference here never reaches the DOM.
+  const [qrExpiresAt] = useState(() => Math.floor(Date.now() / 1000) + 600);
 
   return (
     <div className="space-y-8 text-ink">
@@ -149,18 +157,18 @@ export function GalleryContent() {
       <section>
         <h2 className="mb-3 text-section-title">Timeline</h2>
         <Timeline
-          timeZone={Intl.DateTimeFormat().resolvedOptions().timeZone}
+          timeZone={DEMO_TIME_ZONE}
           entries={[
             {
               id: "1",
-              timestamp: Math.floor(Date.now() / 1000) - 3600,
+              timestamp: DEMO_TIMESTAMP - 3600,
               actor: "0x1234567890abcdef1234567890ABCDEF12345678",
               eventName: "TagIssued",
               txHash: "0xdeadbeefcafebabe1234567890abcdef1234567890abcdef1234567890abcd",
             },
             {
               id: "2",
-              timestamp: Math.floor(Date.now() / 1000) - 1800,
+              timestamp: DEMO_TIMESTAMP - 1800,
               eventName: "GasRefunded",
               detail: "0.002 PLASMA refunded to operator",
             },
@@ -208,7 +216,7 @@ export function GalleryContent() {
 
       <section>
         <h2 className="mb-3 text-section-title">QR surface</h2>
-        <QrSurface data="https://vet.example.com/p/0123456789abcdef0123456789abcdef" caption="Scan to resolve mint session" expiresAt={Math.floor(Date.now() / 1000) + 600} />
+        <QrSurface data="https://vet.example.com/p/0123456789abcdef0123456789abcdef" caption="Scan to resolve mint session" expiresAt={qrExpiresAt} />
       </section>
     </div>
   );

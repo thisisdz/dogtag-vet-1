@@ -1,5 +1,5 @@
 import {MonoValue} from "@/components/ui/MonoValue";
-import {explorerUrl, type ExplorerChainKey} from "@/lib/explorer";
+import type {ExplorerChainKey} from "@/lib/explorer";
 
 export interface HashCellProps {
   value: string;
@@ -12,6 +12,5 @@ export interface HashCellProps {
  * design-system.md. `kind: "root"` and `"doc"` never link out (there is no explorer route for a
  * bare hash); only `"tx"` resolves to an explorer link when a chain is given. */
 export function HashCell({value, chain, kind = "tx", label}: HashCellProps) {
-  const href = chain && kind === "tx" ? explorerUrl(chain, "tx", value) : undefined;
-  return <MonoValue value={value} label={label} href={href || undefined} />;
+  return <MonoValue value={value} label={label} explorer={chain && kind === "tx" ? {chain, kind: "tx"} : undefined} />;
 }

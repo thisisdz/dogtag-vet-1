@@ -17,7 +17,10 @@ export interface QrSurfaceProps {
  * cannot read CSS, so its module color is the Ink token's hex (docs/BRAND.md). */
 export function QrSurface({data, caption, expiresAt, size = 220}: QrSurfaceProps) {
   const [dataUrl, setDataUrl] = useState<string | null>(null);
-  const [now, setNow] = useState(() => Math.floor(Date.now() / 1000));
+  // Unknown (null) until mounted: reading the clock during render made the server's "Expires in
+  // 10:00" and the client's hydrating "9:59" disagree - a hydration error that discards the tree.
+  // The countdown line keeps its height with a placeholder until the first client tick.
+  const [now, setNow] = useState<number | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -35,11 +38,13 @@ export function QrSurface({data, caption, expiresAt, size = 220}: QrSurfaceProps
 
   useEffect(() => {
     if (expiresAt === undefined) return;
-    const interval = setInterval(() => setNow(Math.floor(Date.now() / 1000)), 1000);
+    const tick = () => setNow(Math.floor(Date.now() / 1000));
+    tick();
+    const interval = setInterval(tick, 1000);
     return () => clearInterval(interval);
   }, [expiresAt]);
 
-  const remaining = expiresAt !== undefined ? expiresAt - now : undefined;
+  const remaining = expiresAt !== undefined && now !== null ? expiresAt - now : undefined;
   const expired = remaining !== undefined && remaining <= 0;
 
   return (
@@ -56,9 +61,9 @@ export function QrSurface({data, caption, expiresAt, size = 220}: QrSurfaceProps
         )}
       </div>
       {caption && <p className="text-caption text-ink-muted">{caption}</p>}
-      {remaining !== undefined && (
+      {expiresAt !== undefined && (
         <p className={`text-caption ${expired ? "text-danger" : "text-ink-faint"}`}>
-          {expired ? "Expired" : `Expires in ${formatCountdown(remaining)}`}
+          {remaining === undefined ? " " : expired ? "Expired" : `Expires in ${formatCountdown(remaining)}`}
         </p>
       )}
     </div>

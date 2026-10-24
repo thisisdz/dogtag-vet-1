@@ -1,4 +1,4 @@
-import {describe, expect, it} from "vitest";
+import {describe, expect, it, vi} from "vitest";
 import {PDFParse} from "pdf-parse";
 import {generateInvoicePdf} from "@/lib/payments/pdf";
 import type {PaymentDoc} from "@/lib/models/Payment";
@@ -121,6 +121,33 @@ describe("generateInvoicePdf", () => {
     // request for payment, so a testnet rail has no business appearing on it.
     expect(page.text).not.toMatch(/testnet/i);
     expect(page.text).not.toContain("Accepted crypto payment rails");
+  });
+
+  it("links the transaction to this server's runtime ROAX_EXPLORER_URL, not the build-time fallback", async () => {
+    const txHash = "0x" + "cd".repeat(32);
+    process.env.ROAX_EXPLORER_URL = "https://explorer.roax.net";
+    vi.resetModules();
+    try {
+      // Fresh module graph so getServerEnv()'s cached parse sees the env set above.
+      const {generateInvoicePdf: generate} = await import("@/lib/payments/pdf");
+      const pdf = await generate({
+        payment: fixturePayment({
+          status: "paid",
+          paidWith: {chainKey: "roax", token: "PLASMA", txHash, from: "0xdef456", amountBase: "1", blockNumber: 1, confirmedAt: new Date()},
+        }),
+        businessProfile: {name: "Riverside Vet Clinic"},
+        publicBaseUrl: "https://vet.example",
+        timeZone: TIME_ZONE,
+        stamped: true,
+      });
+      // pdfkit writes link annotations as uncompressed `/URI (...)` dictionary entries.
+      const raw = pdf.toString("latin1");
+      expect(raw).toContain(`(https://explorer.roax.net/tx/${txHash})`);
+      expect(raw).not.toContain("roax-testnet.blockscout.example");
+    } finally {
+      delete process.env.ROAX_EXPLORER_URL;
+      vi.resetModules();
+    }
   });
 
   it("renders a manual-paid note without a paidWith block", async () => {

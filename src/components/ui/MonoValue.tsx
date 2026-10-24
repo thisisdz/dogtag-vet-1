@@ -1,12 +1,18 @@
 "use client";
 
 import {useState} from "react";
+import {usePublicConfig} from "@/components/PublicConfigProvider";
+import {explorerUrl, type ExplorerChainKey, type ExplorerKind} from "@/lib/explorer";
 import {truncateMiddle} from "@/lib/format";
 
 export interface MonoValueProps {
   value: string;
   label?: string;
   href?: string;
+  /** Link `value` to this chain's block explorer. Resolved here, from `usePublicConfig()`, rather
+   * than passed in as a precomputed `href`, so the link uses the deployment's runtime explorer URL
+   * on the server render and the client's hydrating render alike (see env.public.ts). */
+  explorer?: {chain: ExplorerChainKey; kind: ExplorerKind};
   prefix?: number;
   suffix?: number;
 }
@@ -14,8 +20,10 @@ export interface MonoValueProps {
 /** Shared rendering for every on-chain identifier: mono font, middle truncation, copy-on-click,
  * optional explorer link and optional label above (design-system.md's AddressChip/HashCell share
  * this exact treatment, differing only in what they link to). */
-export function MonoValue({value, label, href, prefix = 6, suffix = 4}: MonoValueProps) {
+export function MonoValue({value, label, href: hrefProp, explorer, prefix = 6, suffix = 4}: MonoValueProps) {
   const [copied, setCopied] = useState(false);
+  const env = usePublicConfig();
+  const href = hrefProp || (explorer ? explorerUrl(explorer.chain, explorer.kind, value, env) : "") || undefined;
 
   async function handleCopy() {
     try {

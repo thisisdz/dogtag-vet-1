@@ -5,6 +5,8 @@ import type {CryptoRail, PaymentDoc} from "@/lib/models/Payment";
 import type {BusinessProfile} from "@/lib/models/ClinicSettings";
 import {formatBusinessAddressLines, formatTokenAmount, formatUnixSeconds, truncateMiddle} from "@/lib/format";
 import {explorerUrl} from "@/lib/explorer";
+import {computePublicEnv} from "@/lib/env.public";
+import {runtimePublicConfig} from "@/lib/publicConfig.server";
 import {paymentChainByKey, paymentChainDisplayName} from "@/lib/chains";
 
 /** Page geometry (LETTER, 50pt margins): every block below is positioned against these constants
@@ -195,7 +197,9 @@ export async function generateInvoicePdf(input: InvoicePdfInput): Promise<Buffer
       resetX(doc);
       doc.fillColor(PDF_COLOR.inkMuted).fontSize(9).font("Helvetica");
       const displayHash = truncateMiddle(payment.paidWith.txHash);
-      const link = explorerUrl(payment.paidWith.chainKey, "tx", payment.paidWith.txHash);
+      // This server process's runtime explorer URL, not the module-scope `publicEnv` (which on
+      // the server only ever holds the build-time fallback - see env.public.ts).
+      const link = explorerUrl(payment.paidWith.chainKey, "tx", payment.paidWith.txHash, computePublicEnv(runtimePublicConfig()));
       // Printed once, as the (optionally clickable) hash itself - never both the raw hash text
       // and a second, untruncated explorer URL line, and always middle-truncated per
       // design-system.md's hash-display rule.

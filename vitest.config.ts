@@ -14,6 +14,9 @@ export default defineConfig({
     include: ["tests/unit/**/*.test.ts"],
     environment: "node",
   },
+  // tsconfig's `jsx: "preserve"` leaves JSX for Next's own compiler; tests that render a component
+  // (react-dom/server) need it compiled, with the same automatic runtime Next uses.
+  esbuild: {jsx: "automatic"},
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),
