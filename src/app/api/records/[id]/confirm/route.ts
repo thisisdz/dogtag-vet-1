@@ -6,6 +6,7 @@ import {requireEnv} from "@/lib/env";
 import {markRecordError, mongoReconcileRecordDeps, reconcileAnchoredRecord, RECORD_TX_REVERTED_MESSAGE} from "@/lib/records/reconcile";
 import {badRequest, notFound, requireVetSession} from "@/lib/staffApi";
 import {syncRequestForRecord} from "@/lib/manualVerification/sync";
+import {deliverRecordBestEffort} from "@/lib/records/delivery";
 
 /** Best effort: a manual verification request behind this record moves on (and its owner is
  * emailed) now rather than at the next worker sweep. Never fails the confirm itself. */
@@ -25,7 +26,7 @@ async function syncLinkedRequest(recordId: string): Promise<void> {
  * call it, so a record whose transaction actually succeeded always has exactly one path to
  * `active`).
  */
-export async function POST(_request: Request, {params}: {params: Promise<{id: string}>}) {
+export async function POST(request: Request, {params}: {params: Promise<{id: string}>}) {
   const {response} = await requireVetSession();
   if (response) return response;
 
@@ -71,6 +72,7 @@ export async function POST(_request: Request, {params}: {params: Promise<{id: st
 
   if (outcome.reconciled) {
     await syncLinkedRequest(recordId);
+    await deliverRecordBestEffort(recordId, new URL(request.url).origin);
     return NextResponse.json({recordId, status: "active", root: record.root, contract: outcome.contract});
   }
 

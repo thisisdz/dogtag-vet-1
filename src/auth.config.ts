@@ -47,6 +47,8 @@ export const authConfig = {
         // Manual verification claim links emailed to pet owners (no staff session; opening the
         // page grants nothing - the DogTag app redeems it via /v1/).
         "/claim/",
+        // Certificate check pages - the QR printed on a vaccination certificate PDF (status only).
+        "/c/",
       ];
       // Exact-match public pages that must NOT also make a same-prefixed staff route public -
       // `startsWith` alone would make `/book` also cover a future `/bookkeeping` or similar.

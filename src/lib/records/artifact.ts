@@ -100,12 +100,16 @@ export async function createRecordArtifact(input: CreateRecordArtifactInput): Pr
   return {ok: true, record: created.toObject()};
 }
 
+/** Every staff-facing record read leaves out the delivery claim's hash - only
+ * `lib/records/delivery.ts` matches tokens against it, with its own queries. */
+const RECORD_STAFF_PROJECTION = {"delivery.tokenHash": 0};
+
 export async function findRecordArtifact(recordId: string): Promise<RecordArtifactDoc | null> {
-  return RecordArtifact.findOne({recordId}).lean<RecordArtifactDoc>();
+  return RecordArtifact.findOne({recordId}, RECORD_STAFF_PROJECTION).lean<RecordArtifactDoc>();
 }
 
 /** The pet's records, newest first (plan section 11.2 V4's own Records-tab list) - uses the
  * `{petId, createdAt: -1}` compound index `RecordArtifact.ts` defines for exactly this query. */
 export async function listRecordArtifactsForPet(petId: string): Promise<RecordArtifactDoc[]> {
-  return RecordArtifact.find({petId}).sort({createdAt: -1}).lean<RecordArtifactDoc[]>();
+  return RecordArtifact.find({petId}, RECORD_STAFF_PROJECTION).sort({createdAt: -1}).lean<RecordArtifactDoc[]>();
 }

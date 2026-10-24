@@ -29,6 +29,9 @@
  * 4. The manual verification sweep (`runManualVerificationLoop`, `src/lib/manualVerification/sweep.ts`):
  *    every MANUAL_VERIFICATION_SYNC_MS, requests waiting on the chain move to `issued` (emailing the
  *    owner their claim link) or `needs_attention` even when nobody reopens them.
+ * 5. The record delivery sweep (`runRecordDeliveryLoop`, `src/lib/records/delivery.ts`, clinic mode
+ *    only): vet-issued records that confirmed on chain are emailed to their owner (claim link +
+ *    certificate PDF), with failed sends retried.
  *
  * A non-polling piece (WP4.17 B10): `startHealthServer` (`./health.ts`) opens
  * `GET /healthz` and `GET /livez` on `WORKER_HEALTH_PORT` so Kubernetes (or anything else) can
@@ -56,6 +59,7 @@ import {
 import {recoverStuckDelegationSessions} from "@/lib/delegation/bootRecovery";
 import {runPaymentWatcherOnce} from "@/lib/payments/watcher";
 import {sweepManualVerification} from "@/lib/manualVerification/sweep";
+import {sweepRecordDeliveries} from "@/lib/records/delivery";
 import {roaxChainId} from "@/lib/paymentChainRead";
 import type {Log} from "viem";
 
@@ -233,6 +237,22 @@ async function runManualVerificationLoop(pollMs: number): Promise<void> {
   }
 }
 
+/** The record delivery sweep (`src/lib/records/delivery.ts`, clinic mode only): emails owners the
+ * records that confirmed while no confirm call could send them, and retries failed sends. */
+async function runRecordDeliveryLoop(pollMs: number): Promise<void> {
+  while (!shutdown.signal.aborted) {
+    try {
+      const result = await sweepRecordDeliveries();
+      if (result.sent || result.failed) {
+        console.log(`[records] delivery sweep: ${result.sent} sent, ${result.failed} failed (of ${result.checked} due)`);
+      }
+    } catch (err) {
+      console.error("[records] delivery sweep failed", err);
+    }
+    await sleepUnlessShuttingDown(pollMs);
+  }
+}
+
 async function runActivityFollowerLoop(pollMs: number, pollState: WorkerPollState): Promise<void> {
   while (!shutdown.signal.aborted) {
     try {
@@ -318,10 +338,12 @@ async function main() {
   console.log(`[worker] starting chain-activity follower (poll every ${env.ACTIVITY_POLL_MS}ms)`);
   console.log(`[worker] starting payment watcher (poll every ${env.PAYMENT_WATCHER_POLL_MS}ms)`);
   console.log(`[worker] starting manual verification sweep (every ${env.MANUAL_VERIFICATION_SYNC_MS}ms)`);
+  console.log(`[worker] starting record delivery sweep (every ${env.MANUAL_VERIFICATION_SYNC_MS}ms, clinic mode only)`);
   await Promise.all([
     runActivityFollowerLoop(env.ACTIVITY_POLL_MS, pollState),
     runPaymentWatcherLoop(env.PAYMENT_WATCHER_POLL_MS, pollState),
     runManualVerificationLoop(env.MANUAL_VERIFICATION_SYNC_MS),
+    runRecordDeliveryLoop(env.MANUAL_VERIFICATION_SYNC_MS),
   ]);
 
   // Only reached after a shutdown signal - every loop has finished its last iteration.

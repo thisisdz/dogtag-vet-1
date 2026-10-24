@@ -3,6 +3,7 @@ import {recordTypeKey} from "@dogtag/standard";
 import {RecordArtifact} from "@/lib/models/RecordArtifact";
 import type {RecordErrorStage} from "@/lib/models/RecordArtifact";
 import {readIsValidRoot, readIssuedBy, readRecordTypeOf, readRootIssuer, readTxAnchoring, readTxReceiptStatus} from "@/lib/chainRead";
+import {queueRecordDelivery} from "@/lib/records/delivery";
 
 /** Surfaced verbatim in the wizard's error banner - mirrors `ISSUE_TX_REVERTED_MESSAGE`
  * (`lib/mint/reconcile.ts`) exactly. */
@@ -176,6 +177,9 @@ export function mongoReconcileRecordDeps(factoryAddress: `0x${string}`): Reconci
           $unset: {errorStage: ""},
         },
       );
+      // Clinic mode: the owner is emailed the record (claim link + certificate) by the confirm
+      // route or the worker's delivery sweep - whichever claims it first (`lib/records/delivery.ts`).
+      await queueRecordDelivery(recordId);
     },
     async markRecordRevertedDraft(recordId, txHash) {
       await RecordArtifact.updateOne(

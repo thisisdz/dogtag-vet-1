@@ -26,7 +26,7 @@ const PAGE = {left: 50, right: 562, width: 512};
  * sourced from that token table, not invented independently. `border` is the opaque equivalent of
  * the translucent `--border` on white paper (PDFKit takes no alpha in a color string).
  */
-const PDF_COLOR = {
+export const PDF_COLOR = {
   ink: "#1E1A19",
   inkMuted: "#625855",
   border: "#E2DAD7",
@@ -79,7 +79,7 @@ function money(amount: string, currency: string): string {
  * invoice generation: a slow or broken logo host must not block a customer from getting their
  * invoice. Round-5 grader finding: `logoUrl` was configurable in Settings but rendered nowhere.
  */
-async function fetchLogoBuffer(url: string): Promise<Buffer | null> {
+export async function fetchLogoBuffer(url: string): Promise<Buffer | null> {
   try {
     const response = await fetch(url, {signal: AbortSignal.timeout(5000)});
     if (!response.ok) return null;

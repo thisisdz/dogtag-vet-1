@@ -6,6 +6,8 @@ import {getServerEnv} from "@/lib/env";
 import {Pet, type PetDoc} from "@/lib/models/Pet";
 import {claimUsability} from "@/lib/manualVerification/claimToken";
 import {claimUrl, findRequestByClaimToken} from "@/lib/manualVerification/claims";
+import {findRecordByClaimToken} from "@/lib/records/delivery";
+import {leafValue} from "@/lib/records/certificate";
 
 export const metadata = {title: "Add to DogTag"};
 
@@ -15,17 +17,29 @@ export const metadata = {title: "Add to DogTag"};
  * app redeems the claim via `POST /v1/manual-verification/claims/:token/redeem`. On a phone with
  * the app, the universal link opens the app directly; this page is the fallback (open-in-app
  * button, store links) and, on a computer, shows the QR to scan.
+ *
+ * On a clinic deployment the same page serves the claim emailed with a vet-issued record
+ * (`lib/records/delivery.ts`), redeemed through the same endpoint.
  */
 export default async function ClaimPage({params}: {params: Promise<{token: string}>}) {
   const {token} = await params;
   await connectToDatabase();
   const request = await findRequestByClaimToken(token);
+  const record = request ? null : await findRecordByClaimToken(token);
   const env = getServerEnv();
   const now = Math.floor(Date.now() / 1000);
-  const state = !request?.claim ? "invalid" : claimUsability(request.claim, now);
-  const pet = request?.petId ? await Pet.findOne({petId: request.petId}, {name: 1}).lean<Pick<PetDoc, "name">>() : null;
+  // Either claim kind reduces to the same {tokenHash, exp} the usability check reads.
+  const claim =
+    request?.claim ?? (record?.delivery?.tokenHash && record.delivery.exp != null ? {tokenHash: record.delivery.tokenHash, exp: record.delivery.exp} : undefined);
+  const state = !claim ? "invalid" : claimUsability(claim, now);
+  const petId = request?.petId ?? record?.petId;
+  const pet = petId ? await Pet.findOne({petId}, {name: 1}).lean<Pick<PetDoc, "name">>() : null;
   const petName = pet?.name ?? request?.dogtag?.petName ?? "your pet";
-  const what = request?.kind === "dogtag" ? `${petName}'s DogTag` : `${petName}'s verified vaccination record`;
+  const what = record
+    ? `${petName}'s ${leafValue(record, "targetDisease") ?? "vaccination"} vaccination record`
+    : request?.kind === "dogtag"
+      ? `${petName}'s DogTag`
+      : `${petName}'s verified vaccination record`;
 
   return (
     <div className="flex min-h-dvh flex-col items-center justify-center gap-6 px-4 py-10">
@@ -64,9 +78,9 @@ export default async function ClaimPage({params}: {params: Promise<{token: strin
               <p className="text-body text-ink-muted">On a computer? Scan this with your phone:</p>
               <QrSurface data={claimUrl(token)} size={200} />
             </div>
-            {request?.claim && (
+            {claim && (
               <p className="mt-4 text-caption text-ink-muted">
-                This link works until {new Date(request.claim.exp * 1000).toLocaleDateString("en-US", {dateStyle: "long", timeZone: "UTC"})}.
+                This link works until {new Date(claim.exp * 1000).toLocaleDateString("en-US", {dateStyle: "long", timeZone: "UTC"})}.
               </p>
             )}
           </>
@@ -78,7 +92,9 @@ export default async function ClaimPage({params}: {params: Promise<{token: strin
             <p className="mt-2 text-body text-ink-muted">
               {state === "revoked"
                 ? "A newer link was sent to your email - use that one."
-                : "Reply to DogTag's email and we'll send you a new link."}
+                : record
+                  ? "Ask the clinic to send you a new link."
+                  : "Reply to DogTag's email and we'll send you a new link."}
             </p>
           </>
         )}

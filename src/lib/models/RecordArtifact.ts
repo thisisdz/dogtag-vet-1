@@ -138,8 +138,38 @@ export interface RecordArtifactDoc {
    * unrelated later edit, e.g. a revoke) - the identical `issuingAt`-not-`createdAt` reasoning
    * `MintSessionDoc.issuingAt`'s own doc comment gives for tags. */
   issuingAt?: Date;
+  /** The public certificate check code (`/c/<code>`, the QR on the certificate PDF) - 22 base64url
+   * characters from 16 random bytes, assigned the first time a certificate is rendered. Separate
+   * from the delivery claim token: it is printed on paper and grants only a status view. */
+  certificateCode?: string;
+  /** Remote delivery of a vet-issued record to its owner (`lib/records/delivery.ts`). Absent on
+   * records issued before delivery existed and on manual verification records (their request owns
+   * the claim). */
+  delivery?: RecordDelivery;
   createdAt: Date;
   updatedAt: Date;
+}
+
+/**
+ * `pending` - queued when the record confirmed on chain (clinic mode); the worker or confirm route
+ * sends it. `sending` - one caller won the send. `sent`/`logged`/`failed` - the email outcome
+ * (`logged` = SMTP not configured). `no_email` - the owner has no email on file. `link_only` - staff
+ * made a link without emailing it.
+ */
+export type RecordDeliveryState = "pending" | "sending" | "sent" | "logged" | "failed" | "no_email" | "link_only";
+
+export interface RecordDelivery {
+  state: RecordDeliveryState;
+  /** SHA-256 of the current claim token (`/claim/<token>`) - the plaintext is never stored. */
+  tokenHash?: string;
+  exp?: number; // unix seconds
+  issuedAt?: Date;
+  sendingAt?: Date;
+  sentAt?: Date;
+  sentTo?: string;
+  attempts: number;
+  redeemCount: number;
+  firstRedeemedAt?: Date;
 }
 
 const recordArtifactLeafSchema = new Schema<RecordArtifactLeaf>(
@@ -198,6 +228,22 @@ const recordAttestationSchema = new Schema<IssuerAttestation>(
   {_id: false},
 );
 
+const recordDeliverySchema = new Schema<RecordDelivery>(
+  {
+    state: {type: String, enum: ["pending", "sending", "sent", "logged", "failed", "no_email", "link_only"], required: true},
+    tokenHash: String,
+    exp: Number,
+    issuedAt: Date,
+    sendingAt: Date,
+    sentAt: Date,
+    sentTo: String,
+    attempts: {type: Number, required: true, default: 0},
+    redeemCount: {type: Number, required: true, default: 0},
+    firstRedeemedAt: Date,
+  },
+  {_id: false},
+);
+
 const recordArtifactSchema = new Schema<RecordArtifactDoc>(
   {
     recordId: {type: String, required: true, unique: true, default: () => randomUUID()},
@@ -225,9 +271,14 @@ const recordArtifactSchema = new Schema<RecordArtifactDoc>(
     revokedReason: String,
     errorStage: {type: String, enum: ["verify", "interrupted"]},
     issuingAt: Date,
+    certificateCode: {type: String, unique: true, sparse: true},
+    delivery: recordDeliverySchema,
   },
   {timestamps: true},
 );
+
+recordArtifactSchema.index({"delivery.tokenHash": 1}, {sparse: true});
+recordArtifactSchema.index({"delivery.state": 1}, {sparse: true});
 
 // The common lookup this collection exists to make cheap: every record for one pet, newest first
 // (the Records tab's own list query) - plan section 11.2 V4.

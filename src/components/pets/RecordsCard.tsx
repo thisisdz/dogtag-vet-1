@@ -11,6 +11,7 @@ import {useSnackbar} from "@/components/ui/Snackbar";
 import {IssueRecordForm} from "@/components/pets/IssueRecordForm";
 import {RecordDetailPanel} from "@/components/pets/RecordDetailPanel";
 import {MaskedRecordExportPanel} from "@/components/pets/MaskedRecordExportPanel";
+import {RecordDeliveryPanel} from "@/components/pets/RecordDeliveryPanel";
 import {vetIssuerAbi} from "@/lib/abi";
 import {roax} from "@/lib/chains";
 import {legacyTxWithGas} from "@/lib/chainWrite";
@@ -52,7 +53,7 @@ function downloadAttestation(record: RecordArtifactDoc) {
  * `TagsTable.tsx`'s own revoke idiom), and attestation download for an active, already-attested row.
  */
 export function RecordsCard({petId, timeZone, dogTagIssued}: {petId: string; timeZone: string; dogTagIssued: boolean}) {
-  const {org} = useBrand();
+  const {org, mode} = useBrand();
   const {address, chainId} = useAccount();
   const {writeContractAsync} = useWriteContract();
   const publicClient = usePublicClient();
@@ -62,7 +63,7 @@ export function RecordsCard({petId, timeZone, dogTagIssued}: {petId: string; tim
   const [showForm, setShowForm] = useState(false);
   // At most one row's expansion open at a time, and at most one KIND per row - mirrors
   // `TagsTable.tsx`'s own `expandedExport` idiom (a `DataTable` row has exactly one expansion slot).
-  const [expanded, setExpanded] = useState<{recordId: string; kind: "details" | "export"} | null>(null);
+  const [expanded, setExpanded] = useState<{recordId: string; kind: "details" | "export" | "delivery"} | null>(null);
   const [reasonByRecord, setReasonByRecord] = useState<Record<string, ReasonCodeName>>({});
   const [busyRecordId, setBusyRecordId] = useState<string | null>(null);
   const [retryingRecordId, setRetryingRecordId] = useState<string | null>(null);
@@ -288,6 +289,19 @@ export function RecordsCard({petId, timeZone, dogTagIssued}: {petId: string; tim
                   </Button>
                 )}
 
+                {r.status === "active" && mode === "clinic" && (
+                  // Remote delivery (claim link + certificate PDF by email) - see RecordDeliveryPanel.
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() =>
+                      setExpanded((prev) => (prev?.recordId === r.recordId && prev.kind === "delivery" ? null : {recordId: r.recordId, kind: "delivery"}))
+                    }
+                  >
+                    {expanded?.recordId === r.recordId && expanded.kind === "delivery" ? "Hide owner delivery" : "Owner delivery"}
+                  </Button>
+                )}
+
                 {(r.status === "error" || r.status === "issuing") && (
                   // "issuing" gets this too, not only "error" (advisor review finding): a vet who
                   // closes the tab mid-flow (or navigates away before IssueRecordForm's own receipt
@@ -348,6 +362,9 @@ export function RecordsCard({petId, timeZone, dogTagIssued}: {petId: string; tim
           if (expanded?.recordId !== r.recordId) return null;
           if (expanded.kind === "export") {
             return <MaskedRecordExportPanel petId={petId} recordId={r.recordId} onClose={() => setExpanded(null)} />;
+          }
+          if (expanded.kind === "delivery") {
+            return <RecordDeliveryPanel record={r} onChanged={load} />;
           }
           return <RecordDetailPanel leaves={r.leaves} conformsTo={r.conformsTo} />;
         }}
