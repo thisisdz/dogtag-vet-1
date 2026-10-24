@@ -54,7 +54,7 @@ export function RecordDeliveryPanel({record, onChanged}: {record: RecordArtifact
   const emailed = delivery && ["sent", "logged", "failed", "sending"].includes(delivery.state);
 
   return (
-    <div className="space-y-4">
+    <div className="max-w-2xl space-y-4">
       <div>
         <h3 className="text-emphasized font-semibold text-ink">Owner delivery</h3>
         <p className="text-caption text-ink-muted">
