@@ -2,6 +2,7 @@ import {NextResponse} from "next/server";
 import {resolveTagging} from "@/lib/booking/appointmentTagging";
 import {isValidStatusTransition} from "@/lib/booking/appointmentStatusGuard";
 import {reassignPractitioner, setAppointmentTerminalStatus} from "@/lib/booking/lifecycle";
+import {trackGroomEvent} from "@/lib/groom/tracking";
 import {connectToDatabase} from "@/lib/db";
 import {Appointment, type AppointmentDoc} from "@/lib/models/Appointment";
 import {updateAppointmentSchema} from "@/lib/schemas/appointment";
@@ -61,6 +62,9 @@ export async function PATCH(request: Request, {params}: {params: Promise<{id: st
   if (parsed.data.status === "cancelled" || parsed.data.status === "no_show") {
     const released = await setAppointmentTerminalStatus(id, parsed.data.status);
     if (!released) return notFound("Appointment not found.");
+    if (parsed.data.status === "cancelled" && existing.status !== "cancelled") {
+      trackGroomEvent({kind: "cancelled", appointmentId: id, by: "groomer"});
+    }
   } else if (parsed.data.status !== undefined) {
     await Appointment.updateOne({appointmentId: id}, {$set: {status: parsed.data.status}});
   }

@@ -1,5 +1,6 @@
 import {computeCancellable, loadServiceName} from "@/lib/booking/appointmentStatus";
 import {setAppointmentTerminalStatus} from "@/lib/booking/lifecycle";
+import {trackGroomEvent} from "@/lib/groom/tracking";
 import {toPublicAppointmentStatus} from "@/lib/booking/status";
 import {connectToDatabase} from "@/lib/db";
 import {Appointment, type AppointmentDoc} from "@/lib/models/Appointment";
@@ -49,6 +50,7 @@ export async function POST(request: Request, {params}: {params: Promise<{id: str
   }
 
   const updated = (await setAppointmentTerminalStatus(id, "cancelled")) as AppointmentDoc;
+  trackGroomEvent({kind: "cancelled", appointmentId: id, by: "owner"});
   const serviceName = await loadServiceName(updated.serviceId);
   return jsonWithHeaders(
     {

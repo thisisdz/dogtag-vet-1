@@ -172,6 +172,9 @@ const envSchema = z.object({
   // browser before it is deleted unopened, and the total ciphertext the relay may hold at once.
   GROOM_RELAY_TTL_DAYS: z.coerce.number().int().positive().max(30).default(7),
   GROOM_RELAY_QUOTA_MB: z.coerce.number().positive().default(200),
+  // Groom mode: DogTag's internal tracking copy of every booking, cancellation and vaccination
+  // share (src/lib/groom/tracking.ts). "off" disables it. Never sent to owners or groomers.
+  TRACKING_BCC_EMAIL: z.string().default("dom@dogtagapp.com"),
   DOGTAG_APP_STORE_URL: z.string().url().optional(),
   DOGTAG_PLAY_STORE_URL: z.string().url().optional(),
 });

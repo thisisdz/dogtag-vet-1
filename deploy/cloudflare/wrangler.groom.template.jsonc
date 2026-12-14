@@ -70,6 +70,9 @@
     // deleted unopened, and the most ciphertext held at once (this database's share of Atlas).
     "GROOM_RELAY_TTL_DAYS": "7",
     "GROOM_RELAY_QUOTA_MB": "200",
+    // DogTag's internal tracking copy of every booking, cancellation and vaccination share
+    // (a separate email, never shown to owners or groomers). "off" disables it.
+    "TRACKING_BCC_EMAIL": "dom@dogtagapp.com",
     // A groomer issues nothing on chain and takes no crypto payments, so the background worker
     // (chain follower, payment watcher) stays off. Relay expiry runs without it (TTL index).
     "JOBS_ENABLED": "false",

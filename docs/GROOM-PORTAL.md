@@ -64,6 +64,22 @@ Back up the records folder: "Download all (zip)" makes a full copy.
 - If both the key and the recovery file are lost, the owner can re-send from the app (sending again replaces an unopened packet).
 - Replace key: new packets use the new key. The new recovery file contains old keys too, so packets sent before the change still open.
 
+## Tracking copy
+
+Every groom deployment emails DogTag a short summary when:
+- a booking is made (from the app, the web booking page, or by the groomer),
+- a booking is cancelled (by the owner or by the groomer),
+- an owner's vaccination share finishes uploading.
+
+Details:
+- **Recipient:** `TRACKING_BCC_EMAIL` (set in each groom Worker config, default `dom@dogtagapp.com`; `"off"` disables it).
+- **Contents:** groomer, service, dog, date and time with timezone, owner name, email and phone, how it was booked, and the appointment ID.
+- **It is a separate email**, not a Bcc on the owner's confirmation, because that confirmation contains the owner's manage link and token.
+- **Never included:** the token, vaccination contents, PDFs or keys.
+- It runs in the background with one retry. A mail failure never blocks or delays a booking.
+
+The DogTag app needs no tracking code for network bookings.
+
 ## Go live: the pilot at groom.dogtagapp.com
 
 You run these steps (I don't touch Cloudflare, DNS or Atlas).

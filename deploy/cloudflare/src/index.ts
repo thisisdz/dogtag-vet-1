@@ -64,6 +64,7 @@ const APP_ENV_KEYS = [
   "MANUAL_VERIFICATION_STORAGE_QUOTA_MB",
   "GROOM_RELAY_TTL_DAYS",
   "GROOM_RELAY_QUOTA_MB",
+  "TRACKING_BCC_EMAIL",
 ] as const;
 
 function appEnv(env: Env): Record<string, string> {

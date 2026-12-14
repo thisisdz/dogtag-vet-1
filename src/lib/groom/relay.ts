@@ -11,6 +11,7 @@ import {
 } from "@/lib/models/Groom";
 import {GROOM_MAX_MANIFEST_BYTES, GROOM_SEAL_OVERHEAD, type CreatePacketRequest, type PickupSummary} from "@/lib/groom/manifest";
 import {fromBase64} from "@/lib/groom/packetCrypto";
+import {trackGroomEvent} from "@/lib/groom/tracking";
 
 /**
  * The encrypted vaccination relay's server half (docs/GROOM-PORTAL.md). Every function here moves
@@ -111,6 +112,7 @@ export async function createPacket(appointment: AppointmentDoc, input: CreatePac
     expiresAt,
   });
   await VaccinePacketBlob.create({packetId: packet.packetId, index: 0, data: Buffer.from(manifest), expireAt: expiresAt});
+  if (state === "ready") trackGroomEvent({kind: "vaccines_shared", appointmentId: appointment.appointmentId, pdfCount: 0});
 
   return {
     ok: true,
@@ -139,7 +141,8 @@ export async function uploadPacketFile(
   );
   const updated = await VaccinePacket.findOneAndUpdate({packetId}, {$addToSet: {filesReceived: index}}, {new: true}).lean<VaccinePacketDoc>();
   if (updated && updated.filesReceived.length === updated.fileSizes.length && updated.state === "uploading") {
-    await VaccinePacket.updateOne({packetId, state: "uploading"}, {$set: {state: "ready"}});
+    const flipped = await VaccinePacket.updateOne({packetId, state: "uploading"}, {$set: {state: "ready"}});
+    if (flipped.modifiedCount === 1) trackGroomEvent({kind: "vaccines_shared", appointmentId, pdfCount: updated.fileSizes.length});
     return {ok: true, state: "ready"};
   }
   return {ok: true, state: "uploading"};

@@ -9,6 +9,7 @@ import {computeMobileBookingHash} from "@/lib/booking/bookingHash";
 import {verifyMobileBookingWalletClaim, type MobileBookingWalletClaimInvalidReason} from "@/lib/booking/walletClaim";
 import {mongoMobileTagChainDeps, mongoMobileTagLookupStore, mongoPostBookingStore, unconfiguredMobileTagChainDeps} from "@/lib/booking/mobileMongoAdapters";
 import {applyPostBookingSideEffects} from "@/lib/booking/postBooking";
+import {trackGroomEvent} from "@/lib/groom/tracking";
 import {resolveTagClaim, toBookingIdentity, type TagClaimResult} from "@/lib/booking/mobileReconcile";
 import {connectToDatabase} from "@/lib/db";
 import {roax} from "@/lib/chains";
@@ -330,6 +331,9 @@ export async function POST(request: Request) {
         : undefined,
     now,
   });
+
+  // Groom deployments: DogTag's internal tracking copy (background; never delays the booking).
+  trackGroomEvent({kind: "booked", appointmentId: result.appointment.appointmentId});
 
   const ics = await sendBookingConfirmation({
     appointment: result.appointment,
