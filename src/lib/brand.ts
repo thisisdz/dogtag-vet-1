@@ -6,7 +6,7 @@
  * components read it from `useBrand()` (src/components/BrandProvider.tsx), which the root layout
  * seeds from the same server value so SSR and hydration always agree.
  */
-export type AppMode = "clinic" | "manual_verification";
+export type AppMode = "clinic" | "manual_verification" | "groom";
 
 export interface Brand {
   mode: AppMode;
@@ -37,6 +37,14 @@ const BRANDS: Record<AppMode, Brand> = {
     description: "DogTag Verify: DogTag's manual review and issuance of pet credentials.",
     org: "issuer",
     Org: "Issuer",
+  },
+  groom: {
+    mode: "groom",
+    product: "DogTag Groom",
+    productLabel: "Groom",
+    description: "DogTag Groom: availability, bookings from the DogTag app, and owners' vaccination records.",
+    org: "groomer",
+    Org: "Groomer",
   },
 };
 

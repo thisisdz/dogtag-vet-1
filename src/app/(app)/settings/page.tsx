@@ -51,11 +51,13 @@ export default async function SettingsPage() {
   // WP4.7C item 3 - resolved AFTER the Promise.all above since it needs both `myStaff` and
   // `settings.cloneAddress` from it; short-cached itself (`resolveOperatorStatus`'s own doc
   // comment), so this is not a second slow chain round trip on every navigation.
-  const myOperatorStatus = isVetOrOwner(session?.user?.role)
+  const myOperatorStatus = mode !== "groom" && isVetOrOwner(session?.user?.role)
     ? await resolveOperatorStatus({walletAddress: myStaff?.walletAddress, cloneAddress: settings.cloneAddress})
     : null;
 
   const clinicMode = mode !== "manual_verification";
+  // Grooming businesses have no chain identity, issuance wallet or operators.
+  const chainMode = mode !== "groom";
   const sections = [
     {id: "profile", label: "Profile"},
     {id: "people", label: "People"},
@@ -78,7 +80,7 @@ export default async function SettingsPage() {
           </a>
         ))}
       </nav>
-      {!settings.cloneAddress && (
+      {chainMode && !settings.cloneAddress && (
         <div className="mb-6 max-w-3xl">
           <Banner tone="info" title="Chain identity is not set up" dismissKey="settings-no-clone">
             Run the setup wizard to connect a wallet and discover this {org}&apos;s clone.
@@ -97,12 +99,12 @@ export default async function SettingsPage() {
               the chain could be read, and must not disappear just because myOperatorStatus came back
               null (an unreadable chain, or the clone not being set up yet). */}
           {isVetOrOwner(session?.user?.role) && myStaff && <MyProfileSection initial={myStaff} />}
-          {isVetOrOwner(session?.user?.role) && myStaff && myOperatorStatus && (
+          {chainMode && isVetOrOwner(session?.user?.role) && myStaff && myOperatorStatus && (
             <div id="my-wallet" className="scroll-mt-6">
               <MyWalletSection initial={myStaff} status={myOperatorStatus.status} />
             </div>
           )}
-          <OperatorsSection staff={staff} cloneAddress={settings.cloneAddress} isOwner={isOwner} />
+          {chainMode && <OperatorsSection staff={staff} cloneAddress={settings.cloneAddress} isOwner={isOwner} />}
         </SettingsGroup>
 
         {/* Booking hours and the appointments calendar feed only exist on clinic deployments. */}
@@ -119,30 +121,32 @@ export default async function SettingsPage() {
             <summary className="flex cursor-pointer list-none items-center gap-2 text-section-title text-ink">
               <span aria-hidden className="inline-block transition-transform group-open:rotate-90">&#9656;</span>
               Advanced
-              <span className="text-body font-normal text-ink-muted">chain identity, consent relayer, abuse log</span>
+              <span className="text-body font-normal text-ink-muted">{chainMode ? "chain identity, consent relayer, abuse log" : "abuse log"}</span>
             </summary>
             <div className="mt-4 space-y-6">
-              <KeyValuePanel
-              title="Chain identity"
-              rows={[
-                {
-                  key: "entity",
-                  label: `${Org} account (entity)`,
-                  value: settings.entityAccount ? <AddressChip address={settings.entityAccount} chain="roax" /> : "Not set up yet",
-                },
-                {
-                  key: "clone",
-                  label: `${Org} contract (clone)`,
-                  value: settings.cloneAddress ? <AddressChip address={settings.cloneAddress} chain="roax" /> : "Not set up yet",
-                },
-                {
-                  key: "smtp",
-                  label: "Email sending (SMTP)",
-                  value: smtpConfigured ? <StatusBadge tone="ok" label="Configured" /> : <StatusBadge tone="neutral" label="Not configured" />,
-                },
-              ]}
-            />
-              <ConsentRelayerSection initial={Boolean(settings.consentRelayerViaCloneEnabled)} isOwner={isOwner} />
+              {chainMode && (
+                <KeyValuePanel
+                title="Chain identity"
+                rows={[
+                  {
+                    key: "entity",
+                    label: `${Org} account (entity)`,
+                    value: settings.entityAccount ? <AddressChip address={settings.entityAccount} chain="roax" /> : "Not set up yet",
+                  },
+                  {
+                    key: "clone",
+                    label: `${Org} contract (clone)`,
+                    value: settings.cloneAddress ? <AddressChip address={settings.cloneAddress} chain="roax" /> : "Not set up yet",
+                  },
+                  {
+                    key: "smtp",
+                    label: "Email sending (SMTP)",
+                    value: smtpConfigured ? <StatusBadge tone="ok" label="Configured" /> : <StatusBadge tone="neutral" label="Not configured" />,
+                  },
+                ]}
+              />
+              )}
+              {chainMode && <ConsentRelayerSection initial={Boolean(settings.consentRelayerViaCloneEnabled)} isOwner={isOwner} />}
               <AbuseLogSection entries={abuseEntries} timeZone={bookingSettings.timezone} />
             </div>
           </details>

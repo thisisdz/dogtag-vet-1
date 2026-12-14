@@ -79,6 +79,9 @@ export function SettingsForm({
   const router = useRouter();
   const brand = useBrand();
   const manualVerification = brand.mode === "manual_verification";
+  // A grooming business issues nothing on chain and takes no crypto payments: no attestation
+  // checklist, issuer domain or payment settings. Saved values are still re-sent unchanged.
+  const groom = brand.mode === "groom";
   const [businessName, setBusinessName] = useState(initial.businessProfile?.name ?? "");
   const [logoUrl, setLogoUrl] = useState(initial.businessProfile?.logoUrl ?? "");
   const [contactEmail, setContactEmail] = useState(initial.businessProfile?.contactEmail ?? "");
@@ -189,15 +192,19 @@ export function SettingsForm({
         helperText={
           manualVerification
             ? "Signed into every credential this desk issues, and shown on the public entity card."
-            : "Shown on invoices and the clinic's public entity card."
+            : groom
+              ? "Shown to owners in the DogTag app's groomer list."
+              : "Shown on invoices and the clinic's public entity card."
         }
       >
-        <IssuerReadinessCard
-          current={{name: businessName, domain, cloneAddress: initial.cloneAddress, operatorStatus}}
-          saved={{...saved, cloneAddress: initial.cloneAddress, operatorStatus}}
-        />
+        {!groom && (
+          <IssuerReadinessCard
+            current={{name: businessName, domain, cloneAddress: initial.cloneAddress, operatorStatus}}
+            saved={{...saved, cloneAddress: initial.cloneAddress, operatorStatus}}
+          />
+        )}
         <FormField
-          label={`${brand.Org} name (required for attestations)`}
+          label={groom ? "Business name" : `${brand.Org} name (required for attestations)`}
           htmlFor="business-name"
           helperText={manualVerification ? "e.g. DogTag Manual Verification" : undefined}
           error={fieldErrors["businessProfile.name"]}
@@ -246,22 +253,24 @@ export function SettingsForm({
             />
           </FormField>
         )}
-        <FormField
-          label="Issuer domain (required for attestations)"
-          htmlFor="business-domain"
-          helperText={domainHelper(domain, brand)}
-          error={fieldErrors["businessProfile.domain"] ?? domainLiveError(domain)}
-        >
-          <Input
-            id="business-domain"
-            value={domain}
-            onChange={(e) => {
-              setDomain(e.target.value);
-              clearError("businessProfile.domain");
-            }}
-            placeholder={manualVerification ? "dogtagapp.com" : "acmevet.com"}
-          />
-        </FormField>
+        {!groom && (
+          <FormField
+            label="Issuer domain (required for attestations)"
+            htmlFor="business-domain"
+            helperText={domainHelper(domain, brand)}
+            error={fieldErrors["businessProfile.domain"] ?? domainLiveError(domain)}
+          >
+            <Input
+              id="business-domain"
+              value={domain}
+              onChange={(e) => {
+                setDomain(e.target.value);
+                clearError("businessProfile.domain");
+              }}
+              placeholder={manualVerification ? "dogtagapp.com" : "acmevet.com"}
+            />
+          </FormField>
+        )}
         <FormField
           label="Public phone"
           htmlFor="business-phone"
@@ -360,10 +369,10 @@ export function SettingsForm({
       <details className="group">
         <summary className="flex cursor-pointer list-none items-center gap-2 text-body font-medium text-ink">
           <span aria-hidden className="inline-block transition-transform group-open:rotate-90">&#9656;</span>
-          {manualVerification ? "Network (advanced)" : "Payments and network (advanced)"}
+          {manualVerification || groom ? "Network (advanced)" : "Payments and network (advanced)"}
         </summary>
         <div className="mt-4 space-y-6">
-          {!manualVerification && (
+          {!manualVerification && !groom && (
             <>
               <FormSection
                 title="Receiving addresses"

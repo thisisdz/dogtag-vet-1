@@ -3,7 +3,7 @@
 import Link from "next/link";
 import {usePathname} from "next/navigation";
 import {BrandLockup} from "@/components/brand/BrandLockup";
-import {manualVerificationNavGroups, navGroups, type AppMode} from "@/components/shell/nav";
+import {groomNavGroups, manualVerificationNavGroups, navGroups, type AppMode} from "@/components/shell/nav";
 import type {StaffRole} from "@/lib/models/Staff";
 import {isVetOrOwner} from "@/lib/staffRoleTone";
 
@@ -15,7 +15,7 @@ import {isVetOrOwner} from "@/lib/staffRoleTone";
 const VET_ONLY_GROUPS = new Set(["DogTag"]);
 
 export function visibleGroups(role: StaffRole | undefined, mode: AppMode = "clinic") {
-  const groups = mode === "manual_verification" ? manualVerificationNavGroups : navGroups;
+  const groups = mode === "manual_verification" ? manualVerificationNavGroups : mode === "groom" ? groomNavGroups : navGroups;
   if (isVetOrOwner(role)) return groups;
   return groups.filter((group) => !VET_ONLY_GROUPS.has(group.label));
 }

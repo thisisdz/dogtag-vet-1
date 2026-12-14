@@ -12,7 +12,23 @@ export default function LandingPage() {
         <BrandLockup height={28} />
       </header>
       <main className="flex flex-1 flex-col items-center justify-center gap-6 px-6 text-center">
-        {manualVerification ? (
+        {brand.mode === "groom" ? (
+          <>
+            <h1 className="text-hero text-ink">{brand.product}</h1>
+            <p className="max-w-xl text-body text-ink-muted">
+              Book grooming in the DogTag app, and share your dog&apos;s vaccination records with your groomer securely - only the groomer can open
+              them.
+            </p>
+            <div className="flex flex-wrap items-center justify-center gap-3">
+              <Link href="/book" className="glass-action rounded-control px-5 py-2.5 text-body font-medium">
+                Book online
+              </Link>
+              <Link href="/sign-in" className="card rounded-control px-5 py-2.5 text-body font-medium text-ink hover:bg-surface-2">
+                Groomer sign in
+              </Link>
+            </div>
+          </>
+        ) : manualVerification ? (
           <>
             <h1 className="text-hero text-ink">{brand.product}</h1>
             <p className="max-w-xl text-body text-ink-muted">

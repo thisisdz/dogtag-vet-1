@@ -1,0 +1,85 @@
+{
+  // DogTag Groom - groom.dogtagapp.com (grooming business "pilot", groom mode, docs/GROOM-PORTAL.md)
+  // Same Worker code and images as vet/verify; only the settings differ. Its OWN database.
+  // Deploy from this folder with Docker running:  npx wrangler deploy -c wrangler.groom.jsonc
+  // Secrets go to THIS Worker:                    npx wrangler secret put <NAME> -c wrangler.groom.jsonc
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "dogtag-groom",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-10-21",
+  "observability": {"enabled": true},
+
+  // Served only on the custom domain; wrangler creates the DNS record for it on deploy.
+  "workers_dev": false,
+  "routes": [{"pattern": "groom.dogtagapp.com", "custom_domain": true}],
+
+  "containers": [
+    {
+      "class_name": "WebContainer",
+      "image": "../../Dockerfile",
+      "image_build_context": "../..",
+      "instance_type": "basic",
+      "max_instances": 1
+    },
+    {
+      "class_name": "JobsContainer",
+      "image": "../../Dockerfile.worker",
+      "image_build_context": "../..",
+      "instance_type": "basic",
+      "max_instances": 1
+    }
+  ],
+  "durable_objects": {
+    "bindings": [
+      {"name": "WEB", "class_name": "WebContainer"},
+      {"name": "JOBS", "class_name": "JobsContainer"}
+    ]
+  },
+  "exports": {
+    "WebContainer": {"type": "durable-object", "storage": "sqlite"},
+    "JobsContainer": {"type": "durable-object", "storage": "sqlite"}
+  },
+
+  // Keep both containers warm and restart them after a host restart (src/index.ts `scheduled`).
+  "triggers": {"crons": ["* * * * *"]},
+
+  // Non-secret settings (public on-chain addresses and URLs).
+  "vars": {
+    "NODE_ENV": "production",
+    "DOGTAG_APP_MODE": "groom",
+    "PUBLIC_BASE_URL": "https://groom.dogtagapp.com",
+    "AUTH_URL": "https://groom.dogtagapp.com",
+    "AUTH_TRUST_HOST": "1",
+    // Cloudflare passes the visitor's IP as CF-Connecting-IP, which the app reads first.
+    "TRUSTED_PROXY_HOPS": "0",
+    "ROAX_RPC_URL": "https://devrpc.roax.net",
+    "ROAX_CHAIN_ID": "135",
+    "ROAX_EXPLORER_URL": "https://explorer.roax.net",
+    "VET_ISSUER_FACTORY_ADDRESS": "0xfd65855d50c98485ddb07f6e477bab2bf6b84edd",
+    "ENTITY_REGISTRY_ADDRESS": "0x77c3c43db9cdbc0ddfa4a5872a52e78fce50ecc1",
+    "DOGTAG_SBT_ADDRESS": "0x576a0dfb11dea775446c24a9be2dd64b61ab2d88",
+    "VERIFICATION_REGISTRY_ADDRESS": "0x571970ec1c446e96127e51167f47a9813b6f707d",
+    "DELEGATION_REGISTRY_ADDRESS": "0xe60d2fc8ebaecfef945751dfdc32d393e2afd2d7",
+    "ADMIN_PORTAL_URL": "https://dogtag-admin.roax.net",
+    "DOGTAG_APP_URL_SCHEME": "dogtag",
+    "INVOICE_NUMBER_PREFIX": "INV",
+    "CONFIRMATIONS_ROAX": "2",
+    // Booking confirmation and sign-in emails (EMAIL_SERVER secret = smtp.gmail.com app password).
+    "EMAIL_FROM": "DogTag Groom <dom@dogtagapp.com>",
+    // Encrypted vaccination relay: days a packet waits for the groomer's browser before it is
+    // deleted unopened, and the most ciphertext held at once (this database's share of Atlas).
+    "GROOM_RELAY_TTL_DAYS": "7",
+    "GROOM_RELAY_QUOTA_MB": "200",
+    // A groomer issues nothing on chain and takes no crypto payments, so the background worker
+    // (chain follower, payment watcher) stays off. Relay expiry runs without it (TTL index).
+    "JOBS_ENABLED": "false",
+    // Containers only read secrets when they start. After `wrangler secret put` or a code deploy,
+    // bump this and deploy: each container restarts once (within a minute) with the new values.
+    "CONFIG_REVISION": "1"
+  },
+
+  // Set once with `npx wrangler secret put <NAME> -c wrangler.groom.jsonc` - never committed.
+  "secrets": {
+    "required": ["MONGODB_URI", "AUTH_SECRET"]
+  }
+}

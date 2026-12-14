@@ -165,7 +165,13 @@ const envSchema = z.object({
   // "clinic" (default): the full vet-clinic app. "manual_verification": DogTag's own verification
   // deployment (verify.dogtagapp.com) - the staff menu is trimmed to manual verification, tags,
   // records and settings, and the clinic-only public pages (booking) are switched off.
-  DOGTAG_APP_MODE: z.enum(["clinic", "manual_verification"]).default("clinic"),
+  // "groom": a grooming business (groom.dogtagapp.com) - availability, app bookings and the
+  // end-to-end encrypted vaccination inbox (docs/GROOM-PORTAL.md); no tag or record issuance.
+  DOGTAG_APP_MODE: z.enum(["clinic", "manual_verification", "groom"]).default("clinic"),
+  // Groom mode: how long an encrypted vaccination packet waits on the relay for the groomer's
+  // browser before it is deleted unopened, and the total ciphertext the relay may hold at once.
+  GROOM_RELAY_TTL_DAYS: z.coerce.number().int().positive().max(30).default(7),
+  GROOM_RELAY_QUOTA_MB: z.coerce.number().positive().default(200),
   DOGTAG_APP_STORE_URL: z.string().url().optional(),
   DOGTAG_PLAY_STORE_URL: z.string().url().optional(),
 });

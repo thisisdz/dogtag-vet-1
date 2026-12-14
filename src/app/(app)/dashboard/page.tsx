@@ -24,6 +24,7 @@ import {Payment, type PaymentDoc} from "@/lib/models/Payment";
 import {ChainActivity, type ChainActivityDoc} from "@/lib/models/ChainActivity";
 import {reasonCodeLabel} from "@/lib/reasonCodes";
 import {serverBrand} from "@/lib/brand.server";
+import {GroomDashboard} from "@/app/(app)/dashboard/GroomDashboard";
 
 function StatTile({label, value, hint, href}: {label: string; value: string; hint?: string; href?: string}) {
   const content = (
@@ -51,6 +52,8 @@ export default async function DashboardPage({searchParams}: {searchParams: Promi
   if (getServerEnv().DOGTAG_APP_MODE === "manual_verification" && isVetOrOwner((await auth())?.user?.role)) {
     redirect("/manual-verification");
   }
+  // A grooming business has no tags or chain identity to set up: its own dashboard.
+  if (getServerEnv().DOGTAG_APP_MODE === "groom") return <GroomDashboard />;
   const {notice} = await searchParams;
   let cloneConfigured = false;
   let content: ReactNode = null;

@@ -1,0 +1,13 @@
+{
+  // DogTag groomer directory - https://groomers.dogtagapp.com/v1/groomers
+  // The DogTag app's list of groomers it can book. Each entry in groomers.json is one groom
+  // deployment; the directory fetches each one's public /v1/groom/profile and returns them together.
+  // Deploy from this folder:  npx wrangler deploy
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "dogtag-groom-directory",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-10-21",
+  "observability": {"enabled": true},
+  "workers_dev": false,
+  "routes": [{"pattern": "groomers.dogtagapp.com", "custom_domain": true}]
+}

@@ -36,6 +36,10 @@ export interface CertificatePdfInput {
   dogTagId: string;
   recordId: string;
   chain: {chainId?: number; contract?: string; txHash?: string; blockNumber?: number};
+  /** The record's anchored Merkle root. Written into the PDF's Keywords as
+   * `dogtag-record-root:<root>` so a groomer's portal can match a shared PDF to the chain-verified
+   * record it came with (docs/GROOM-PORTAL.md). Optional; nothing is printed on the page. */
+  recordRoot?: string;
   /** The public check page (`/c/<code>`) the QR opens. */
   checkUrl: string;
   /** Printed as a banner when it is anything but `valid`, so a reprint of a revoked or expired
@@ -92,7 +96,12 @@ export async function generateCertificatePdf(input: CertificatePdfInput): Promis
   const doc = new PDFDocument({
     size: "LETTER",
     margin: 50,
-    info: {Title: `Vaccination certificate - ${input.pet.name}`, Author: clinic.name, Subject: vaccine.targetDisease},
+    info: {
+      Title: `Vaccination certificate - ${input.pet.name}`,
+      Author: clinic.name,
+      Subject: vaccine.targetDisease,
+      ...(input.recordRoot ? {Keywords: `dogtag-record-root:${input.recordRoot.toLowerCase()}`} : {}),
+    },
   });
   const chunks: Buffer[] = [];
   doc.on("data", (chunk: Buffer) => chunks.push(chunk));

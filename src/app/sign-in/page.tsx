@@ -14,15 +14,16 @@ export default async function SignInPage({searchParams}: {searchParams: Promise<
   const devLoginEnabled = isDevLoginEnabled();
   const brand = serverBrand();
   const manualVerification = brand.mode === "manual_verification";
-  const emailPlaceholder = manualVerification ? "you@dogtagapp.com" : "you@clinic.example";
+  const groom = brand.mode === "groom";
+  const emailPlaceholder = manualVerification ? "you@dogtagapp.com" : groom ? "you@yourgroomer.example" : "you@clinic.example";
 
   return (
     <div className="flex min-h-dvh flex-col items-center justify-center gap-6 px-4">
       <BrandLockup height={36} />
       <div className="card w-full max-w-sm rounded-card p-6">
-        <h1 className="mb-1 text-section-title text-ink">{manualVerification ? `Sign in to ${brand.product}` : "Staff sign in"}</h1>
+        <h1 className="mb-1 text-section-title text-ink">{manualVerification || groom ? `Sign in to ${brand.product}` : "Staff sign in"}</h1>
         <p className="mb-6 text-body text-ink-muted">
-          {manualVerification ? `Access the ${brand.product} workspace.` : <>Access this clinic&apos;s {brand.product} workspace.</>}
+          {manualVerification ? `Access the ${brand.product} workspace.` : <>Access this {brand.org}&apos;s {brand.product} workspace.</>}
         </p>
 
         {error === "AccessDenied" && (

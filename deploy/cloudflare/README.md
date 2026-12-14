@@ -117,6 +117,22 @@ Code deploys and secret changes work as above: bump `CONFIG_REVISION` in `wrangl
 counts separately from Verify's). Shipping new code means deploying BOTH Workers, each with its
 own bump.
 
+## Grooming businesses (groom mode)
+
+Each grooming business gets its own Worker and its own database, running the same code with
+`DOGTAG_APP_MODE=groom`. The pilot is `dogtag-groom` at https://groom.dogtagapp.com
+(**`wrangler.groom.jsonc`**, database **`dogtag-groom`**). `node scripts/new-groomer.mjs <slug> <domain>`
+writes the config for the next one from `wrangler.groom.template.jsonc`. Every wrangler command
+takes `-c` with that groomer's file. Groom Workers run with `JOBS_ENABLED=false` (nothing on chain
+to follow), so only the web container runs.
+
+The app finds groomers through a small separate Worker, `dogtag-groom-directory`
+(`groom-directory/`, https://groomers.dogtagapp.com/v1/groomers), which lists every groomer in
+`groom-directory/groomers.json` with `"listed": true`. Deploy it with `cd groom-directory; npx wrangler deploy`.
+
+Go-live steps, the privacy model and the app contract: docs/GROOM-PORTAL.md and docs/GROOM-APP-API.md.
+
 ## Costs (rough)
 
 Workers Paid $5/month plus two always-on `basic` containers (1 GiB each): about $15-20/month.
+Each groom Worker adds one always-on `basic` container (about $5-10/month).

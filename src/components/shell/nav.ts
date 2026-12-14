@@ -43,6 +43,40 @@ export const manualVerificationNavGroups: NavGroup[] = [
   },
 ];
 
+/**
+ * The menu for a grooming business (DOGTAG_APP_MODE=groom): the booking side of the clinic app plus
+ * the encrypted vaccination inbox - no tag issuance, record issuance or billing.
+ */
+export const groomNavGroups: NavGroup[] = [
+  {
+    label: "Overview",
+    items: [{href: "/dashboard", label: "Dashboard"}],
+  },
+  {
+    label: "Grooming",
+    items: [
+      {href: "/calendar", label: "Calendar"},
+      {href: "/appointments", label: "Appointments"},
+      {href: "/services", label: "Services"},
+      {href: "/availability", label: "Availability"},
+      {href: "/clients", label: "Clients"},
+      {href: "/pets", label: "Pets"},
+    ],
+  },
+  {
+    label: "Vaccinations",
+    items: [
+      {href: "/vaccines", label: "Vaccine inbox"},
+      {href: "/vaccines/records", label: "Saved records"},
+      {href: "/vaccines/key", label: "Records key"},
+    ],
+  },
+  {
+    label: "Administration",
+    items: [{href: "/settings", label: "Settings"}],
+  },
+];
+
 export const navGroups: NavGroup[] = [
   {
     label: "Overview",

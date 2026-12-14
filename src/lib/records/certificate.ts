@@ -95,6 +95,7 @@ export async function buildRecordCertificate(recordId: string, requestOrigin?: s
     recordId: record.recordId,
     chain: {chainId: record.chain.chainId, contract: record.chain.contract, txHash: record.chain.txHash, blockNumber: record.chain.blockNumber},
     checkUrl,
+    recordRoot: record.root,
     validity: computeRecordValidity(record.status, v("validFrom"), v("validUntil")),
   };
 

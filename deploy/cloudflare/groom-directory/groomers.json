@@ -1,0 +1,5 @@
+{
+  "groomers": [
+    {"slug": "pilot", "baseUrl": "https://groom.dogtagapp.com", "listed": true}
+  ]
+}

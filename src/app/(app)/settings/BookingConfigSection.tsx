@@ -7,6 +7,7 @@ import {useSnackbar} from "@/components/ui/Snackbar";
 import {TimezonePicker} from "@/components/pickers/TimezonePicker";
 import type {AvailabilityExceptionDoc, AvailabilityRuleDoc, BookingSettingsDoc, SchedulingMode} from "@/lib/models/Availability";
 import type {PractitionerSummary} from "@/lib/booking/queries";
+import {useBrand} from "@/components/BrandProvider";
 
 const DAY_LABELS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
@@ -86,6 +87,8 @@ export function BookingConfigSection({
   isOwner: boolean;
 }) {
   const snackbar = useSnackbar();
+  // A groomer is a business, not a clinic; every other deployment keeps the clinic wording.
+  const whole = useBrand().mode === "groom" ? "Whole business" : "Whole clinic";
   const [timezone, setTimezone] = useState(settings.timezone);
   const [minNoticeMinutes, setMinNoticeMinutes] = useState(String(settings.minNoticeMinutes));
   const [maxAdvanceDays, setMaxAdvanceDays] = useState(String(settings.maxAdvanceDays));
@@ -115,7 +118,7 @@ export function BookingConfigSection({
   }
 
   function practitionerName(staffId: string | undefined): string {
-    if (!staffId) return "Whole clinic";
+    if (!staffId) return whole;
     return practitioners.find((p) => p.staffId === staffId)?.name ?? "Unknown practitioner";
   }
 
@@ -230,14 +233,14 @@ export function BookingConfigSection({
             onChange={(e) => setSchedulingMode(e.target.value as SchedulingMode)}
             disabled={!isOwner}
           >
-            <option value="clinic">Whole clinic</option>
+            <option value="clinic">{whole}</option>
             <option value="practitioner">Per practitioner</option>
           </Select>
         </FormField>
         <FormField
           label="Timezone"
           htmlFor="booking-timezone"
-          helperText="Search the clinic's IANA timezone by city or region, e.g. New York."
+          helperText="Search your IANA timezone by city or region, e.g. New York."
         >
           <TimezonePicker id="booking-timezone" ariaLabel="Timezone" value={timezone} onChange={setTimezone} />
         </FormField>
@@ -276,7 +279,7 @@ export function BookingConfigSection({
       </FormSection>
 
       <FormSection
-        title={selectedPractitionerId ? `Weekly hours - ${practitionerName(selectedPractitionerId)}` : "Weekly hours - whole clinic"}
+        title={selectedPractitionerId ? `Weekly hours - ${practitionerName(selectedPractitionerId)}` : `Weekly hours - ${whole.toLowerCase()}`}
         helperText="One open window per day; use exceptions below for holidays or one-off changes."
       >
         <FormField
@@ -285,7 +288,7 @@ export function BookingConfigSection({
           helperText="Choose whose weekly hours to view and edit below. Available regardless of the current scheduling mode, so you can set a practitioner's hours before switching to per-practitioner scheduling."
         >
           <Select id="hours-scope" value={selectedPractitionerId} onChange={(e) => setSelectedPractitionerId(e.target.value)}>
-            <option value={CLINIC_WIDE}>Whole clinic</option>
+            <option value={CLINIC_WIDE}>{whole}</option>
             {practitioners.map((p) => (
               <option key={p.staffId} value={p.staffId}>
                 {p.name}
@@ -342,7 +345,7 @@ export function BookingConfigSection({
         </div>
       </FormSection>
 
-      <FormSection title="Closures" helperText="Dates that are fully closed, overriding the weekly hours. Scope to one practitioner, or leave as Whole clinic to close for everyone.">
+      <FormSection title="Closures" helperText={`Dates that are fully closed, overriding the weekly hours. Scope to one practitioner, or leave as ${whole} to close for everyone.`}>
         <ul className="space-y-1">
           {exceptionList.map((exception) => (
             <li key={exception.exceptionId} className="flex items-center justify-between text-body text-ink">
@@ -365,7 +368,7 @@ export function BookingConfigSection({
             aria-label="Closure scope"
             className="w-40 shrink-0"
           >
-            <option value={CLINIC_WIDE}>Whole clinic</option>
+            <option value={CLINIC_WIDE}>{whole}</option>
             {practitioners.map((p) => (
               <option key={p.staffId} value={p.staffId}>
                 {p.name}
